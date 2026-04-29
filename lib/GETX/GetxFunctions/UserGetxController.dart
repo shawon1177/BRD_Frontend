@@ -8,6 +8,7 @@ import 'package:brd/Car-Owner/templets/UserMobileOTPVarification.dart';
 import 'package:brd/Car-Owner/templets/UserSignIn.dart';
 import 'package:brd/Car-Owner/templets/UserSignUp.dart';
 import 'package:brd/GETX/OtherFunction/otherfuncion.dart';
+import 'package:brd/admin-portion/Admin-templates/Admin_dashboard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get/get.dart';
@@ -63,6 +64,9 @@ class Usergetxcontroller extends GetxController {
     ever(currentIndex, (val) => box.write('currentIndex', val));
 
     ever(profileId, (val) => box.write('profile_id', profileId.value));
+
+    ever(is_admin, (val) => box.write('is_admin', val));
+    ever(is_staff, (val) => box.write('is_staff', val));
   }
 
   // <---------------------------------------------------------------------------- variable sectors  -------------------------------------------------------------------------------------->
@@ -188,6 +192,8 @@ class Usergetxcontroller extends GetxController {
   //Login-user
 
   final passwordController = TextEditingController();
+  RxBool is_staff = false.obs;
+  RxBool is_admin = false.obs;
 
   Future<void> loginsubmit() async {
     String email = userinfoController.text.trim();
@@ -203,6 +209,17 @@ class Usergetxcontroller extends GetxController {
 
       final user = await Apihandlers.loginUserAPI(email, password);
       String accessToken = user['access_token'] ?? "";
+      bool isStaff = user['is_staff'];
+      bool isAdmin = user["is_admin"];
+
+      is_staff.value = isStaff;
+      is_admin.value = isAdmin;
+
+      box.write('is_staff', is_staff.value);
+      box.write('is_admin', is_admin.value);
+
+      print(is_staff.value);
+      print(is_admin.value);
 
       if (accessToken.isEmpty) {
         throw Exception("Invalid token");
@@ -217,7 +234,11 @@ class Usergetxcontroller extends GetxController {
 
       print("Token after login: $accessToken");
 
-      Get.offAllNamed('/user-dashboard');
+      if (isAdmin || isStaff) {
+        Get.off(() => AdminDashboard());
+      } else {
+        Get.offAll(Userdashboard());
+      }
     } catch (e) {
       error.value = e.toString();
       Get.snackbar("Failed", error.value, backgroundColor: Colors.red);
@@ -483,74 +504,61 @@ class Usergetxcontroller extends GetxController {
   RxInt userid = 0.obs;
   RxInt profileId = 0.obs;
 
-  void fetchUserProfile(String token) async {
-    const String mediaURL =
-        'https://nonideologically-minuscular-hoyt.ngrok-free.dev';
+void fetchUserProfile(String token) async {
+  const String mediaURL = 'https://nonideologically-minuscular-hoyt.ngrok-free.dev';
 
-    try {
-      isLoading.value = true;
+  try {
+    isLoading.value = true;
+    if (token.isEmpty) return;
 
-      if (token.isEmpty) return;
+    final profile = await Apihandlers.fetchuserporfile(token);
+    print('Fetched profile: $profile');
 
-      final profile = await Apihandlers.fetchuserporfile(token);
-      print('Fetched profile: $profile');
-
-      // ❗ If API failed → fallback values
-      if (profile.isEmpty) {
-        userid.value = 0;
-        fullName.value = '';
-        email.value = '';
-        phoneNumber.value = '';
-        bio.value = "no bio available";
-        profilePicture.value =
-            "https://cdn-icons-png.flaticon.com/512/149/149071.png";
-        return;
-      }
-
-      // ✅ Correct mapping
-      profileId.value = profile['profile_id'];
-      userid.value = profile['userid'] ?? 0;
-      fullName.value = profile['fullName'] ?? '';
-      email.value = profile['email'] ?? '';
-      phoneNumber.value = profile['phone'] ?? '';
-      bio.value = profile['bio'] ?? '';
-
-      // ✅ Image handling (IMPORTANT FIX)
-      String image = profile['profilePicture'] ?? '';
-
-      if (image.isNotEmpty) {
-        if (image.startsWith('http')) {
-          // already full URL
-          profilePicture.value = image;
-        } else {
-          // relative path → add ngrok base URL
-          profilePicture.value = mediaURL + image;
-        }
-      } else {
-        // fallback image
-        profilePicture.value =
-            "https://cdn-icons-png.flaticon.com/512/149/149071.png";
-      }
-
-      print(
-        'User: ${fullName.value}, Email: ${email.value}, Profile: ${profilePicture.value}',
-      );
-
-      // ✅ Save locally
-      box.write('profile_id', profileId.value);
-      box.write('id', userid.value);
-      box.write('fullName', fullName.value);
-      box.write('email', email.value);
-      box.write('phone', phoneNumber.value);
-      box.write('bio', bio.value);
-      box.write('profilePicture', profilePicture.value);
-    } catch (e) {
-      print("Error: $e");
-      Get.snackbar("Error", "Failed to fetch user profile");
-    } finally {
-      isLoading.value = false;
+    if (profile.isEmpty) {
+      profilePicture.value = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+      return;
     }
+
+   
+    var rawId = profile['profile_id'];
+    if (rawId is int) {
+      profileId.value = rawId;
+    } else {
+      profileId.value = int.tryParse(rawId.toString()) ?? 0;
+    }
+
+    userid.value = profile['userid'] ?? 0;
+    fullName.value = profile['fullName'] ?? '';
+    email.value = profile['email'] ?? '';
+    phoneNumber.value = profile['phone'] ?? '';
+    bio.value = profile['bio'] ?? '';
+
+   
+    String image = profile['profilePicture'] ?? '';
+    if (image.isNotEmpty) {
+      profilePicture.value = image.startsWith('http') ? image : mediaURL + image;
+    } else {
+      profilePicture.value = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+    }
+
+    // ✅ LOCAL STORAGE SAVING
+    box.write('profile_id', profileId.value);
+    box.write('id', userid.value);
+    box.write('fullName', fullName.value);
+    box.write('email', email.value);
+    box.write('phone', phoneNumber.value);
+    box.write('bio', bio.value);
+    box.write('profilePicture', profilePicture.value);
+
+    print('User: ${fullName.value} loaded successfully.');
+
+  } catch (e) {
+    print("Controller Error: $e");
+    Get.snackbar("Error", "An unexpected error occurred while loading profile");
+  } finally {
+    isLoading.value = false;
   }
+}
 
   // <---------------------------------------------------------------------------- Fecth user profile  -------------------------------------------------------------------------------------->
 
@@ -805,4 +813,28 @@ class Usergetxcontroller extends GetxController {
   }
 
   // <---------------------------------------------------------------------------- user upload application  -------------------------------------------------------------------------------------->
+
+  // <---------------------------------------------------------------------------- user upload application  -------------------------------------------------------------------------------------->
+  TextEditingController valuecontroller = TextEditingController();
+  RxString errorvalue = ''.obs;
+
+  void UserForgetPassword(String value) async {
+    try {
+      isLoading.value = true;
+      final data = await Apihandlers().userForgetpassword(value);
+      if (data['message'] == "otp send to email successfully") {
+        Get.snackbar(
+          "success",
+          "otp send to email successfully",
+          backgroundColor: Colors.green,
+        );
+        errorvalue.value = '';
+      } else {
+        errorvalue.value = data['message'];
+      }
+    } catch (e) {
+    } finally {
+      isLoading.value = false;
+    }
+  }
 }

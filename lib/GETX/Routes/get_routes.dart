@@ -4,6 +4,7 @@ import 'package:brd/Car-Owner/templets/EmailSendOtp.dart';
 import 'package:brd/Car-Owner/templets/GetLoginUserInfo.dart';
 import 'package:brd/Car-Owner/templets/SetNewPassword.dart';
 import 'package:brd/Car-Owner/templets/SubmitOTPForgetpassword.dart';
+import 'package:brd/Car-Owner/templets/Submituser_info_form.dart';
 import 'package:brd/Car-Owner/templets/UserAccountPage.dart';
 import 'package:brd/Car-Owner/templets/UserDashboard.dart';
 import 'package:brd/Car-Owner/templets/UserForgetpassword.dart';
@@ -11,7 +12,9 @@ import 'package:brd/Car-Owner/templets/UserMobileOTPVarification.dart';
 import 'package:brd/Car-Owner/templets/UserProfile.dart';
 import 'package:brd/Car-Owner/templets/UserSignIn.dart';
 import 'package:brd/Car-Owner/templets/UserSignUp.dart';
+import 'package:brd/admin-portion/Admin-templates/Admin_dashboard.dart';
 import 'package:brd/flutter_storage/auth_middleware.dart';
+import 'package:flutter/material.dart';
 import 'package:get/route_manager.dart';
 
 class Routers {
@@ -28,6 +31,8 @@ class Routers {
   static const USERACCOUNT = "/user-account";
   static const ACCOUNT_VIEW = "/account-view";
   static const APPLICATION_PAGE = "/application-page";
+  static const USER_INFO_SUBMISSION = '/user_info_submission';
+  static const ADMIN_DASHBOARD = '/admin-dashboard';
 }
 
 class Routes {
@@ -61,5 +66,10 @@ class Routes {
       page: () => Userprofile(),
       middlewares: [AuthMiddleware()],
     ),
+    GetPage(name: Routers.USER_INFO_SUBMISSION, page: ()=> SubmituserInfoForm()),
+
+    GetPage(name: Routers.ADMIN_DASHBOARD, page: ()=>AdminDashboard())
   ];
+
+
 }

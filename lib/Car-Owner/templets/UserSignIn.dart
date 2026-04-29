@@ -2,6 +2,7 @@ import 'package:brd/Car-Owner/templets/EmailSendOtp.dart';
 import 'package:brd/Car-Owner/templets/GetLoginUserInfo.dart';
 import 'package:brd/Car-Owner/templets/SetNewPassword.dart';
 import 'package:brd/Car-Owner/templets/SubmitOTPForgetpassword.dart';
+import 'package:brd/Car-Owner/templets/Submituser_info_form.dart';
 import 'package:brd/Car-Owner/templets/UserDashboard.dart';
 import 'package:brd/Car-Owner/templets/UserForgetpassword.dart';
 import 'package:brd/Car-Owner/templets/UserMobileOTPVarification.dart';
@@ -61,14 +62,7 @@ class UserSignin extends StatelessWidget {
 
               // Optional debug / extra navigation buttons (can remove in production)
               SizedBox(height: MediaQuery.of(context).size.height * 0.02),
-              const MainText(),
-              const MobileOtpText(),
-              const EmailOtpText(),
-              const ForgetOtpText(),
-              const SetPassText(),
-              forgetpass(),
-              Homepage(),
-              Profile(),
+              
             ],
           ),
         ),
@@ -192,7 +186,7 @@ class AccountText extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () {
-        Get.to(Usermobileotpvarification());
+        Get.to(SubmituserInfoForm());
       },
       child: const Text(
         "Forget Password?",
@@ -211,6 +205,7 @@ class NoAccountText extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
+        
         const Text(
           "Don’t have an account? ",
           style: TextStyle(color: Color(0xFF757575)),
@@ -229,128 +224,9 @@ class NoAccountText extends StatelessWidget {
   }
 }
 
-// Extra navigation buttons (optional)
-class MainText extends StatelessWidget {
-  const MainText({super.key});
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        Get.to(Getloginuserinfo());
-      },
-      child: const Text(
-        "Get User Info?",
-        style: TextStyle(color: Color(0xFFFF7643)),
-      ),
-    );
-  }
-}
 
-class MobileOtpText extends StatelessWidget {
-  const MobileOtpText({super.key});
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        Get.to(Usermobileotpvarification());
-      },
-      child: const Text(
-        "Mobile OTP verification?",
-        style: TextStyle(color: Color(0xFFFF7643)),
-      ),
-    );
-  }
-}
 
-class EmailOtpText extends StatelessWidget {
-  const EmailOtpText({super.key});
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        Get.to(Emailsendotp());
-      },
-      child: const Text(
-        "Email OTP verification?",
-        style: TextStyle(color: Color(0xFFFF7643)),
-      ),
-    );
-  }
-}
 
-class ForgetOtpText extends StatelessWidget {
-  const ForgetOtpText({super.key});
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        Get.to(Submitotpforgetpassword());
-      },
-      child: const Text(
-        "Submit forget-password OTP?",
-        style: TextStyle(color: Color(0xFFFF7643)),
-      ),
-    );
-  }
-}
 
-class SetPassText extends StatelessWidget {
-  const SetPassText({super.key});
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        Get.to(Setnewpassword());
-      },
-      child: const Text(
-        "Set Password?",
-        style: TextStyle(color: Color(0xFFFF7643)),
-      ),
-    );
-  }
-}
 
-class forgetpass extends StatelessWidget {
-  forgetpass({super.key});
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        Get.to(Userforgetpassword());
-      },
-      child: const Text(
-        "Forget Password?",
-        style: TextStyle(color: Color(0xFFFF7643)),
-      ),
-    );
-  }
-}
 
-class Homepage extends StatelessWidget {
-  Homepage({super.key});
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        Get.to(Userdashboard());
-      },
-      child: const Text(
-        "Dashboard?",
-        style: TextStyle(color: Color(0xFFFF7643)),
-      ),
-    );
-  }
-}
-
-class Profile extends StatelessWidget {
-  Profile({super.key});
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        Get.to(Userprofile());
-      },
-      child: const Text("Profile?", style: TextStyle(color: Color(0xFFFF7643))),
-    );
-  }
-}

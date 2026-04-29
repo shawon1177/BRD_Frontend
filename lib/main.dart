@@ -19,18 +19,28 @@ class MyApp extends StatelessWidget {
   final controller = Get.find<Usergetxcontroller>();
   final box = GetStorage();
 
-  String getInitialRoute() {
-    String token = box.read('access_token') ?? '';
+String getInitialRoute() {
+  String token = box.read('access_token') ?? '';
+  bool isAdmin = box.read('is_admin') ?? false;
+  bool isStaff = box.read('is_staff') ?? false;
 
-    return token.isNotEmpty ? '/user-dashboard' : '/loginUserinfo';
+  // 1. If there is no token, always go to login
+  if (token.isEmpty) {
+    return '/loginUserinfo';
   }
 
- 
+  // 2. If they have a token and are EITHER Admin or Staff, go to Admin Dashboard
+  if (isAdmin || isStaff) {
+    return '/admin-dashboard';
+  } 
+  
+  // 3. Otherwise, they are a regular user
+  return '/user-dashboard';
+}
 
   @override
   Widget build(BuildContext context) {
-    controller.IsDarkMode.value =
-        box.read('isDarkMode') ?? false;
+    controller.IsDarkMode.value = box.read('isDarkMode') ?? false;
     return Obx(() {
       return GetMaterialApp(
         debugShowCheckedModeBanner: false,
@@ -44,7 +54,7 @@ class MyApp extends StatelessWidget {
             : ThemeMode.light,
 
         initialRoute: getInitialRoute(),
-        getPages: Routes.routes,
+        getPages:Routes.routes
       );
     });
   }

@@ -2,9 +2,11 @@ import 'dart:convert';
 import 'dart:ffi';
 import 'package:brd/Car-Owner/WEBsocket/Websocket.dart';
 import 'package:brd/Car-Owner/templets/UserSignIn.dart';
+import 'package:brd/GETX/GetxFunctions/UserGetxController.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:get/get_connect/http/src/utils/utils.dart';
 import 'package:get/instance_manager.dart';
 import 'package:http/http.dart' as http;
 import 'dart:io';
@@ -64,11 +66,18 @@ class Apihandlers {
         String message = data['message'] ?? "";
         String accessToken = data['aceess_token'] ?? "";
         String refreshToken = data['refresh_token'] ?? "";
+        bool is_staff = data['is_staff'] ?? false;
+        bool is_admin = data['is_superuser'] ?? false;
+
+        print(is_admin);
+        print(is_staff);
 
         final loginInfo = {
           'message': message,
           'access_token': accessToken,
           'refresh_token': refreshToken,
+          'is_staff': is_staff,
+          'is_admin': is_admin,
         };
 
         debugPrint(loginInfo.toString());
@@ -236,9 +245,10 @@ class Apihandlers {
   }
 
   static Future<Map<String, dynamic>> fetchuserporfile(String token) async {
-    final String endpoint = '/myapp/myapp/profileview';
-    final url = Uri.parse('$baseURL$endpoint');
+  final String endpoint = '/myapp/myapp/profileview';
+  final url = Uri.parse('$baseURL$endpoint');
 
+  try {
     final response = await http.get(
       url,
       headers: {
@@ -249,29 +259,30 @@ class Apihandlers {
 
     if (response.statusCode == 200 || response.statusCode == 201) {
       final data = jsonDecode(response.body);
-
       final user = data['user'] ?? {};
       final profile = user['profile']; // can be null
 
       print("Raw API response: $data");
 
       return {
-        'profile_id' : profile != null ? profile['id'] ?? '' : '',
+        'profile_id': profile != null ? profile['id'] ?? 0 : 0,
         'userid': user['id'] ?? 0,
         'fullName': user['fullName'] ?? '',
         'email': user['email'] ?? '',
         'phone': user['phone'] ?? '',
         'bio': profile != null ? profile['bio'] ?? '' : '',
-        'profilePicture': profile != null
-            ? profile['profile_picture'] ?? ''
-            : '',
+        'profilePicture': profile != null ? profile['profile_picture'] ?? '' : '',
       };
     } else {
       final data = jsonDecode(response.body);
-      Get.snackbar("Error", data['message'] ?? "Failed");
+      Get.snackbar("Error", data['message'] ?? "Failed to fetch profile");
       return {};
     }
+  } catch (e) {
+    print("API Error: $e");
+    return {};
   }
+}
 
   static Future<Map<String, dynamic>> userApplication(String token) async {
     String endpoint = '/myapp/myapp/get-orders';
@@ -418,7 +429,6 @@ class Apihandlers {
 
 
 
-
   Future<Map<String, dynamic>> updateuserProfile(
     File profile_picture,
     String bio,
@@ -450,6 +460,31 @@ class Apihandlers {
       }
     } catch (e) {
       throw Exception("Error occured at $e");
+    }
+  }
+
+  Usergetxcontroller controller = Usergetxcontroller();
+
+  Future<Map<String, dynamic>> userForgetpassword(String value) async {
+    String endpont = '/myapp/myapp/forgetpassword';
+    final url = Uri.parse('$baseURL$endpont');
+    try {
+      final response = await http.post(
+        url,
+        headers: {"Content-Type": "application/json"},
+        body: json.encode({"email_or_phone": value}),
+      );
+
+      if (response.statusCode == 201 || response.statusCode == 200) {
+        final data = json.decode(response.body);
+        return data;
+      } else {
+        final data = json.decode(response.body);
+        String errorresponse = data['message'];
+        return {'message': errorresponse};
+      }
+    } catch (e) {
+      throw Exception("not ok $e");
     }
   }
 }

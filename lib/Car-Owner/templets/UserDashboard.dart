@@ -6,19 +6,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 
-
-
-
 class Userdashboard extends StatelessWidget {
   Userdashboard({super.key});
 
   final Usergetxcontroller controller = Get.find<Usergetxcontroller>();
 
-  final List<Widget> pages = [
-    HomeScreen(),
-    Userprofile(),
-    Useraccountpage(),
-  ];
+  final List<Widget> pages = [HomeScreen(), Userprofile(), Useraccountpage()];
 
   @override
   Widget build(BuildContext context) {
@@ -38,8 +31,6 @@ class Userdashboard extends StatelessWidget {
   }
 }
 
-
-
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -49,7 +40,7 @@ class HomeScreen extends StatelessWidget {
       child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(vertical: 16),
         child: Column(
-          children:  [
+          children: [
             HomeHeader(),
             DiscountBanner(),
             Categories(),
@@ -63,8 +54,6 @@ class HomeScreen extends StatelessWidget {
     );
   }
 }
-
-
 
 class CustomNavBar extends StatelessWidget {
   CustomNavBar({super.key});
@@ -114,20 +103,14 @@ class HomeHeader extends StatelessWidget {
               onTap: () => Get.to(() => Userprofile()),
               child: CircleAvatar(
                 radius: 20,
-                backgroundImage: img.isNotEmpty
-                    ? NetworkImage(img)
-                    : null,
+                backgroundImage: img.isNotEmpty ? NetworkImage(img) : null,
                 child: img.isEmpty ? const Icon(Icons.person) : null,
               ),
             );
           }),
 
           const SizedBox(width: 8),
-          IconBtnWithCounter(
-            svgSrc: bellIcon,
-            numOfitem: 3,
-            press: () {},
-          ),
+          IconBtnWithCounter(svgSrc: bellIcon, numOfitem: 3, press: () {}),
         ],
       ),
     );
@@ -139,34 +122,7 @@ class SearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Form(
-      child: TextFormField(
-        onChanged: (value) {},
-        decoration: InputDecoration(
-          filled: true,
-          hintStyle: const TextStyle(color: Color(0xFF757575)),
-          fillColor: const Color(0xFF979797).withOpacity(0.1),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 8,
-          ),
-          border: const OutlineInputBorder(
-            borderRadius: BorderRadius.all(Radius.circular(12)),
-            borderSide: BorderSide.none,
-          ),
-          focusedBorder: const OutlineInputBorder(
-            borderRadius: BorderRadius.all(Radius.circular(12)),
-            borderSide: BorderSide.none,
-          ),
-          enabledBorder: const OutlineInputBorder(
-            borderRadius: BorderRadius.all(Radius.circular(12)),
-            borderSide: BorderSide.none,
-          ),
-          hintText: "Search product",
-          prefixIcon: const Icon(Icons.search),
-        ),
-      ),
-    );
+    return Text("BRD Car Service",style: TextStyle(color: Colors.blue,fontSize: 25,fontWeight: FontWeight.bold),);
   }
 }
 
@@ -654,10 +610,6 @@ List<Product> demoProducts = [
     isPopular: true,
   ),
 ];
-
-
-
-
 
 const heartIcon =
     '''<svg width="18" height="16" viewBox="0 0 18 16" fill="none" xmlns="http://www.w3.org/2000/svg">
