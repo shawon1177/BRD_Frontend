@@ -4,58 +4,180 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize persistent storage.
   await GetStorage.init();
 
-  Get.put(Usergetxcontroller(), permanent: true);
+  // Create ONE global controller.
+  Get.put(
+    Usergetxcontroller(),
+    permanent: true,
+  );
 
-  runApp(MyApp());
+  runApp(
+    const MyApp(),
+  );
 }
 
 class MyApp extends StatelessWidget {
-  MyApp({super.key});
+  const MyApp({super.key});
 
-  final controller = Get.find<Usergetxcontroller>();
-  final box = GetStorage();
+  Usergetxcontroller get controller =>
+      Get.find<Usergetxcontroller>();
 
-String getInitialRoute() {
-  String token = box.read('access_token') ?? '';
-  bool isAdmin = box.read('is_admin') ?? false;
-  bool isStaff = box.read('is_staff') ?? false;
+  final String appTitle = 'BRD';
 
-  // 1. If there is no token, always go to login
-  if (token.isEmpty) {
-    return '/loginUserinfo';
+  String getInitialRoute() {
+    final GetStorage box = GetStorage();
+
+    final String token =
+        box.read('access_token') ?? '';
+
+    final bool isAdmin =
+        box.read('is_admin') ?? false;
+
+    final bool isStaff =
+        box.read('is_staff') ?? false;
+
+    // No login token.
+    if (token.isEmpty) {
+      return '/loginUserinfo';
+    }
+
+    // Admin/staff.
+    if (isAdmin || isStaff) {
+      return '/admin-dashboard';
+    }
+
+    // Normal user.
+    return '/user-dashboard';
   }
-
-  // 2. If they have a token and are EITHER Admin or Staff, go to Admin Dashboard
-  if (isAdmin || isStaff) {
-    return '/admin-dashboard';
-  } 
-  
-  // 3. Otherwise, they are a regular user
-  return '/user-dashboard';
-}
 
   @override
   Widget build(BuildContext context) {
-    controller.IsDarkMode.value = box.read('isDarkMode') ?? false;
-    return Obx(() {
-      return GetMaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'BRD',
+    return Obx(
+      () {
+        return GetMaterialApp(
+          debugShowCheckedModeBanner: false,
 
-        theme: ThemeData.light(),
-        darkTheme: ThemeData.dark(),
+          title: appTitle,
 
-        themeMode: controller.IsDarkMode.value
-            ? ThemeMode.dark
-            : ThemeMode.light,
+          // ======================================================
+          // LIGHT THEME
+          // ======================================================
 
-        initialRoute: getInitialRoute(),
-        getPages:Routes.routes
-      );
-    });
+          theme: ThemeData(
+            brightness: Brightness.light,
+            useMaterial3: true,
+
+            scaffoldBackgroundColor:
+                const Color(0xFFF7F7F9),
+
+            primaryColor:
+                const Color(0xFF800000),
+
+            colorScheme:
+                ColorScheme.fromSeed(
+              seedColor:
+                  const Color(0xFF800000),
+              brightness:
+                  Brightness.light,
+            ),
+
+            appBarTheme:
+                const AppBarTheme(
+              backgroundColor:
+                  Color(0xFF800000),
+              foregroundColor:
+                  Colors.white,
+              elevation: 0,
+              centerTitle: true,
+            ),
+
+            cardColor: Colors.white,
+
+            navigationBarTheme:
+                const NavigationBarThemeData(
+              backgroundColor:
+                  Colors.white,
+            ),
+
+            listTileTheme:
+                const ListTileThemeData(
+              tileColor: Colors.white,
+            ),
+          ),
+
+          // ======================================================
+          // DARK THEME
+          // ======================================================
+
+          darkTheme: ThemeData(
+            brightness: Brightness.dark,
+            useMaterial3: true,
+
+            scaffoldBackgroundColor:
+                const Color(0xFF121212),
+
+            primaryColor:
+                const Color(0xFF800000),
+
+            colorScheme:
+                ColorScheme.fromSeed(
+              seedColor:
+                  const Color(0xFF800000),
+              brightness:
+                  Brightness.dark,
+            ),
+
+            appBarTheme:
+                const AppBarTheme(
+              backgroundColor:
+                  Color(0xFF5C0000),
+              foregroundColor:
+                  Colors.white,
+              elevation: 0,
+              centerTitle: true,
+            ),
+
+            cardColor:
+                const Color(0xFF1E1E1E),
+
+            navigationBarTheme:
+                const NavigationBarThemeData(
+              backgroundColor:
+                  Color(0xFF1A1A1A),
+            ),
+
+            listTileTheme:
+                const ListTileThemeData(
+              tileColor:
+                  Color(0xFF1E1E1E),
+            ),
+          ),
+
+          // ======================================================
+          // GLOBAL THEME MODE
+          // ======================================================
+
+          themeMode:
+              controller.IsDarkMode.value
+                  ? ThemeMode.dark
+                  : ThemeMode.light,
+
+          // ======================================================
+          // ROUTING
+          // ======================================================
+
+          initialRoute:
+              getInitialRoute(),
+
+          getPages:
+              Routes.routes,
+        );
+      },
+    );
   }
 }

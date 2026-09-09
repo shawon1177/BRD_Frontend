@@ -13,112 +13,43 @@ class Userprofile extends StatelessWidget {
 
   final Usergetxcontroller controller = Get.put(Usergetxcontroller());
 
+  static const Color maroon = Color(0xFF800000);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF6F7FB),
+
+      // ================= APP BAR =================
       appBar: AppBar(
-        
-        title: const Text("Profile"),
+        elevation: 0,
+        backgroundColor: maroon,
+        centerTitle: true,
+        title: const Text(
+          "Profile",
+          style: TextStyle(fontWeight: FontWeight.w600),
+        ),
       ),
+
+      // ================= BODY =================
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(vertical: 20),
+        padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            ProfilePic(),
+            const SizedBox(height: 10),
+
+            // ================= PROFILE HEADER =================
+            _ProfileHeader(controller: controller),
+
             const SizedBox(height: 20),
-            ProfileMenu(
-              text: "My Account",
-              icon: "assets/icons/User Icon.svg",
-              press: () {
-                String accessToken = controller.box.read("access_token") ?? "";
 
-                controller.fetchUserProfile(accessToken);
+            // ================= MENU CARD =================
+            _MenuCard(controller: controller),
 
-                Get.to(() => Accountview());
-              },
-            ),
-            ProfileMenu(
-              text: "Application",
-              icon: "assets/icons/Bell.svg",
-              press: () {
-                String accessToken = controller.box.read("access_token") ?? "";
-                print(accessToken);
-                controller.fetchUserOrder(accessToken);
-                Get.to(() => Applicationpage());
-              },
-            ),
-            ProfileMenu(
-              text: "Settings",
-              icon: "assets/icons/Settings.svg",
-              press: () {
-                Get.to(() => Useraccountpage());
-              },
-            ),
-            ProfileMenu(
-              text: "Help Center",
-              icon: "assets/icons/Question mark.svg",
-              press: () {},
-            ),
+            const SizedBox(height: 20),
 
-          
-          
-            
-
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-              child: ElevatedButton(onPressed: () {
-                Get.defaultDialog(
-                  title: 'Logout',
-                  middleText: "",
-                  content: const Text("Are you sure you want to logout?"),
-
-                  confirm: Padding(
-                    padding: const EdgeInsets.only(right: 5),
-                    child: TextButton(
-                      onPressed: () {
-                        Get.back(); // close dialog first
-                        controller.logout(); // show loader + logout
-                      },
-                      child: const Text('Logout',style: TextStyle(color: Colors.black),),
-                    ),
-                  ),
-
-                  cancel: Padding(
-                    padding: const EdgeInsets.only(left: 5),
-                    child: TextButton(
-                      onPressed: () {
-                        Get.back(); // ONLY close dialog
-                      },
-                      child: const Text(
-                        'Cancel',
-                        style: TextStyle(color: Colors.red),
-                      ),
-                    ),
-                  ),
-                );
-          },style:ElevatedButton.styleFrom(
-                  backgroundColor: Colors.black,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(double.infinity, 48),
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(16)),
-                  ),
-                ), child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    
-                    Text(
-                      "Log Out",
-                      style: TextStyle(color: Colors.white, fontSize: 16),
-                    
-                    ),
-                   ],
-                ),),
-              
-            )
-
-          
+            // ================= LOGOUT =================
+            _LogoutButton(controller: controller),
           ],
         ),
       ),
@@ -126,82 +57,198 @@ class Userprofile extends StatelessWidget {
   }
 }
 
-class ProfilePic extends StatelessWidget {
-  ProfilePic({Key? key}) : super(key: key);
+class _ProfileHeader extends StatelessWidget {
+  final Usergetxcontroller controller;
 
-  final Usergetxcontroller controller = Get.put(Usergetxcontroller());
+  final Usergetxcontroller userController = Get.find<Usergetxcontroller>();
+
+  _ProfileHeader({required this.controller});
+
+  static const Color maroon = Color(0xFF800000);
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 115,
-      width: 115,
-      child: Stack(
-        fit: StackFit.expand,
-        clipBehavior: Clip.none,
-        children: [
-          CircleAvatar(
-            backgroundImage: NetworkImage(controller.profilePicture.value),
+    final String username = userController.box.read("fullName") ?? "User";
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: const Color(0xFF800000).withOpacity(0.1),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 14,
+            offset: const Offset(0, 8),
           ),
-          
+        ],
+      ),
+      child: Row(
+        children: [
+          Obx(() {
+            final img = controller.profilePicture.value;
+
+            return CircleAvatar(
+              radius: 34,
+              backgroundColor: maroon.withOpacity(0.1),
+              backgroundImage: img.isNotEmpty ? NetworkImage(img) : null,
+              child: img.isEmpty
+                  ? const Icon(Icons.person, color: maroon)
+                  : null,
+            );
+          }),
+
+          const SizedBox(width: 14),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "Welcome Back $username",
+                  style: const TextStyle(color: Colors.black, fontSize: 13),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  "Manage your account",
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-class ProfileMenu extends StatelessWidget {
-  const ProfileMenu({
-    Key? key,
-    required this.text,
-    required this.icon,
-    this.press,
-  }) : super(key: key);
+class _MenuCard extends StatelessWidget {
+  final Usergetxcontroller controller;
 
-  final String text, icon;
-  final VoidCallback? press;
+  const _MenuCard({required this.controller});
+
+  static const Color maroon = Color(0xFF800000);
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-      child: TextButton(
-        style: TextButton.styleFrom(
-          foregroundColor: const Color(0xFFFF7643),
-          padding: const EdgeInsets.all(20),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 14,
+            offset: const Offset(0, 8),
           ),
-          
+        ],
+      ),
+      child: Column(
+        children: [
+          _tile(
+            icon: Icons.person_outline,
+            text: "My Account",
+            onTap: () {
+              String accessToken = controller.box.read("access_token") ?? "";
+              controller.fetchUserProfile(accessToken);
+              Get.to(() => Accountview());
+            },
+          ),
+
+          _divider(),
+
+          _tile(
+            icon: Icons.notifications_none,
+            text: "Application",
+            onTap: () {
+              String accessToken = controller.box.read("access_token") ?? "";
+              controller.fetchUserOrder(accessToken);
+              Get.to(() => Applicationpage());
+            },
+          ),
+
+          _divider(),
+
+          _tile(
+            icon: Icons.settings_outlined,
+            text: "Settings",
+            onTap: () => Get.to(() => Useraccountpage()),
+          ),
+
+          _divider(),
+
+          _tile(icon: Icons.help_outline, text: "Help Center", onTap: () {}),
+        ],
+      ),
+    );
+  }
+
+  Widget _tile({
+    required IconData icon,
+    required String text,
+    required VoidCallback onTap,
+  }) {
+    return ListTile(
+      onTap: onTap,
+      leading: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: maroon.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(12),
         ),
-        onPressed: press,
-        child: Row(
-          children: [
-            SvgPicture.asset(
-              icon,
-              colorFilter: const ColorFilter.mode(
-                Color(0xFFFF7643),
-                BlendMode.srcIn,
-              ),
-              width: 22,
+        child: Icon(icon, color: maroon),
+      ),
+      title: Text(text, style: const TextStyle(fontWeight: FontWeight.w600)),
+      trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+    );
+  }
+
+  Widget _divider() => const Divider(height: 1);
+}
+
+class _LogoutButton extends StatelessWidget {
+  final Usergetxcontroller controller;
+
+  const _LogoutButton({required this.controller});
+
+  static const Color maroon = Color(0xFF800000);
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: 50,
+      child: ElevatedButton(
+        onPressed: () {
+          Get.defaultDialog(
+            title: "Logout",
+            middleText: "Are you sure you want to logout?",
+            confirm: TextButton(
+              onPressed: () {
+                Get.back();
+                controller.logout();
+              },
+              child: const Text("Logout", style: TextStyle(color: Colors.red)),
             ),
-            const SizedBox(width: 20),
-            Expanded(
-              child: Text(
-                text,
-                style: const TextStyle(color: Color(0xFF757575)),
-              ),
+            cancel: TextButton(
+              onPressed: () => Get.back(),
+              child: const Text("Cancel"),
             ),
-            const Icon(Icons.arrow_forward_ios, color: Color(0xFF757575)),
-          ],
+          );
+        },
+        style: ElevatedButton.styleFrom(
+          backgroundColor: maroon,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+        child: const Text(
+          "Log Out",
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
         ),
       ),
     );
   }
 }
-
-const cameraIcon =
-    '''<svg width="20" height="16" viewBox="0 0 20 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path fill-rule="evenodd" clip-rule="evenodd" d="M10 12.0152C8.49151 12.0152 7.26415 10.8137 7.26415 9.33902C7.26415 7.86342 8.49151 6.6619 10 6.6619C11.5085 6.6619 12.7358 7.86342 12.7358 9.33902C12.7358 10.8137 11.5085 12.0152 10 12.0152ZM10 5.55543C7.86698 5.55543 6.13208 7.25251 6.13208 9.33902C6.13208 11.4246 7.86698 13.1217 10 13.1217C12.133 13.1217 13.8679 11.4246 13.8679 9.33902C13.8679 7.25251 12.133 5.55543 10 5.55543ZM18.8679 13.3967C18.8679 14.2226 18.1811 14.8935 17.3368 14.8935H2.66321C1.81887 14.8935 1.13208 14.2226 1.13208 13.3967V5.42346C1.13208 4.59845 1.81887 3.92664 2.66321 3.92664H4.75C5.42453 3.92664 6.03396 3.50952 6.26604 2.88753L6.81321 1.41746C6.88113 1.23198 7.06415 1.10739 7.26604 1.10739H12.734C12.9358 1.10739 13.1189 1.23198 13.1877 1.41839L13.734 2.88845C13.966 3.50952 14.5755 3.92664 15.25 3.92664H17.3368C18.1811 3.92664 18.8679 4.59845 18.8679 5.42346V13.3967ZM17.3368 2.82016H15.25C15.0491 2.82016 14.867 2.69466 14.7972 2.50917L14.2519 1.04003C14.0217 0.418041 13.4113 0 12.734 0H7.26604C6.58868 0 5.9783 0.418041 5.74906 1.0391L5.20283 2.50825C5.13302 2.69466 4.95094 2.82016 4.75 2.82016H2.66321C1.19434 2.82016 0 3.98846 0 5.42346V13.3967C0 14.8326 1.19434 16 2.66321 16H17.3368C18.8057 16 20 14.8326 20 13.3967V5.42346C20 3.98846 18.8057 2.82016 17.3368 2.82016Z" fill="#757575"/>
-</svg>
-''';

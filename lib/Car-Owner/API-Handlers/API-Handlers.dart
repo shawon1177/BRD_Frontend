@@ -68,9 +68,11 @@ class Apihandlers {
         String refreshToken = data['refresh_token'] ?? "";
         bool is_staff = data['is_staff'] ?? false;
         bool is_admin = data['is_superuser'] ?? false;
+        bool is_driver = data['is_driver'] ?? false;
 
         print(is_admin);
         print(is_staff);
+        print(is_driver);
 
         final loginInfo = {
           'message': message,
@@ -78,6 +80,7 @@ class Apihandlers {
           'refresh_token': refreshToken,
           'is_staff': is_staff,
           'is_admin': is_admin,
+          'is_driver': is_driver,
         };
 
         debugPrint(loginInfo.toString());

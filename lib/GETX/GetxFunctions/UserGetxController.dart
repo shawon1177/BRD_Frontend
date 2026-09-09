@@ -1,4 +1,4 @@
-import 'dart:math';
+import 'dart:io';
 
 import 'package:brd/Car-Owner/API-Handlers/API-Handlers.dart';
 import 'package:brd/Car-Owner/templets/EmailSendOtp.dart';
@@ -7,29 +7,59 @@ import 'package:brd/Car-Owner/templets/UserDashboard.dart';
 import 'package:brd/Car-Owner/templets/UserMobileOTPVarification.dart';
 import 'package:brd/Car-Owner/templets/UserSignIn.dart';
 import 'package:brd/Car-Owner/templets/UserSignUp.dart';
-import 'package:brd/GETX/OtherFunction/otherfuncion.dart';
 import 'package:brd/admin-portion/Admin-templates/Admin_dashboard.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get/get.dart';
-import 'package:get/get_connect/http/src/utils/utils.dart';
 import 'package:get_storage/get_storage.dart';
-import 'package:http/http.dart';
-import 'dart:io';
-
 import 'package:image_picker/image_picker.dart';
+import 'package:brd/Driver/DriverDashboard.dart';
+
+
 
 class Usergetxcontroller extends GetxController {
-  final storage = FlutterSecureStorage();
+  // ============================================================
+  // STORAGE
+  // ============================================================
+
+  final GetStorage box = GetStorage();
+
+  final FlutterSecureStorage storage = const FlutterSecureStorage();
+
+  // ============================================================
+  // DARK MODE
+  // ============================================================
+
+  static const String darkModeKey = 'is_dark_mode';
+
+  /// Global dark mode state.
+  ///
+  /// This value is used by the entire application.
+  final RxBool IsDarkMode = false.obs;
+
+  // ============================================================
+  // INITIALIZATION
+  // ============================================================
 
   @override
   void onInit() {
+    super.onInit();
+
+    // Load saved theme immediately.
+    loadDarkMode();
+
+    // ------------------------------------------------------------
+    // Storage listeners
+    // ------------------------------------------------------------
+
     ever(isUserInfo, (value) {
       box.write('Isuserinfo', value);
     });
 
     ever(token, (value) {
       box.write('token', value);
+      box.write('access_token', value);
     });
 
     userinfoController.addListener(() {
@@ -40,94 +70,139 @@ class Usergetxcontroller extends GetxController {
       box.write('useremail', value);
     });
 
-    ever(token, (value) {
-      box.write('access_token', value);
+    ever(userid, (value) {
+      box.write('id', value);
     });
 
-    ever(userid, (val) => box.write('id', val));
-    ever(fullName, (val) => box.write('fullName', val));
-    ever(email, (val) => box.write('email', val));
-    ever(phoneNumber, (val) => box.write('phoneNumber', val));
-    ever(bio, (val) => box.write('bio', val));
-    ever(profilePicture, (val) => box.write('profilePicture', val));
+    ever(fullName, (value) {
+      box.write('fullName', value);
+    });
 
-    //user order
+    ever(email, (value) {
+      box.write('email', value);
+    });
 
-    ever(location, (val) => box.write('location', val));
-    ever(salary, (val) => box.write('salary', val));
-    ever(experience, (val) => box.write('experience', val));
-    ever(working_hours, (val) => box.write('working_hours', val));
-    ever(contact_number, (val) => box.write('contact_number', val));
-    ever(created_at, (val) => box.write('created_at', val));
+    ever(phoneNumber, (value) {
+      box.write('phoneNumber', value);
+    });
 
-    ever(IsDarkMode, (val) => box.write('isDarkMode', val));
-    ever(currentIndex, (val) => box.write('currentIndex', val));
+    ever(bio, (value) {
+      box.write('bio', value);
+    });
 
-    ever(profileId, (val) => box.write('profile_id', profileId.value));
+    ever(profilePicture, (value) {
+      box.write('profilePicture', value);
+    });
 
-    ever(is_admin, (val) => box.write('is_admin', val));
-    ever(is_staff, (val) => box.write('is_staff', val));
+    // User order
+    ever(location, (value) {
+      box.write('location', value);
+    });
+
+    ever(salary, (value) {
+      box.write('salary', value);
+    });
+
+    ever(experience, (value) {
+      box.write('experience', value);
+    });
+
+    ever(working_hours, (value) {
+      box.write('working_hours', value);
+    });
+
+    ever(contact_number, (value) {
+      box.write('contact_number', value);
+    });
+
+    ever(created_at, (value) {
+      box.write('created_at', value);
+    });
+
+    ever(currentIndex, (value) {
+      box.write('currentIndex', value);
+    });
+
+    ever(profileId, (value) {
+      box.write('profile_id', value);
+    });
+
+    ever(is_admin, (value) {
+      box.write('is_admin', value);
+    });
+
+    ever(is_staff, (value) {
+      box.write('is_staff', value);
+    });
   }
 
-  // <---------------------------------------------------------------------------- variable sectors  -------------------------------------------------------------------------------------->
+  // ============================================================
+  // DARK MODE SYSTEM
+  // ============================================================
 
-  /// Password visibility
+  /// Load theme from persistent storage.
+  void loadDarkMode() {
+    final dynamic savedMode = box.read(darkModeKey);
+
+    if (savedMode is bool) {
+      IsDarkMode.value = savedMode;
+    } else {
+      IsDarkMode.value = false;
+    }
+
+    debugPrint('Dark mode loaded: ${IsDarkMode.value}');
+  }
+
+  /// Change theme and save it permanently.
+  ///
+  /// This value remains after:
+  /// - page changes
+  /// - logout
+  /// - application restart
+  /// - device restart
+  Future<void> toggleDarkMode(bool value) async {
+    IsDarkMode.value = value;
+
+    await box.write(darkModeKey, value);
+
+    debugPrint('Dark mode changed to: $value');
+  }
+
+  /// Convenient method for a switch.
+  Future<void> toggleDarkModeValue() async {
+    await toggleDarkMode(!IsDarkMode.value);
+  }
+
+  // ============================================================
+  // PASSWORD VISIBILITY
+  // ============================================================
+
   RxBool isHidden = true.obs;
-
-  /// Loading state
-  RxBool isLoading = false.obs;
-
-  // boolean states
-  RxBool isUserInfo = false.obs; // for LoginPage
-
-  //JWT_token
-  RxString token = ''.obs;
-
-  /// Error message
-  RxString error = ''.obs;
-
-  ///Getstorage
-  final box = GetStorage();
-
-  //useremail
-  RxString useremail = ''.obs;
 
   void changestateHidden() {
     isHidden.value = !isHidden.value;
   }
 
-  /// OTP Controllers
-  final List<TextEditingController> otpControllers = List.generate(
-    6,
-    (_) => TextEditingController(),
-  );
+  // ============================================================
+  // LOADING
+  // ============================================================
 
-  /// OTP Focus Nodes
-  final List<FocusNode> focusNodes = List.generate(6, (_) => FocusNode());
+  RxBool isLoading = false.obs;
 
-  /// Handle OTP typing
-  void onchangeOtp(String value, int index) {
-    if (value.isNotEmpty && index < 5) {
-      focusNodes[index + 1].requestFocus();
-    }
+  // ============================================================
+  // USER INFORMATION
+  // ============================================================
 
-    if (value.isEmpty && index > 0) {
-      focusNodes[index - 1].requestFocus();
-    }
+  RxBool isUserInfo = false.obs;
 
-    super.onInit();
-  }
+  RxString token = ''.obs;
 
-  //registration
+  RxString error = ''.obs;
 
-  // <---------------------------------------------------------------------------- variable sectors  -------------------------------------------------------------------------------------->
+  RxString useremail = ''.obs;
 
-  // <---------------------------------------------------------------------------- user information section  -------------------------------------------------------------------------------------->
-
-  /// User info controller (email / phone)
   final TextEditingController userinfoController = TextEditingController();
 
-  /// Validate user input
   void changeInfoPromt(String value) {
     if (value.isEmpty) {
       error.value = "Please fill up the field";
@@ -136,7 +211,6 @@ class Usergetxcontroller extends GetxController {
     }
   }
 
-  /// Submit form
   Future<void> submitform(String userinfo) async {
     if (userinfo.trim().isEmpty) {
       error.value = "Please enter phone or email";
@@ -150,7 +224,7 @@ class Usergetxcontroller extends GetxController {
         userinfo.trim(),
       );
 
-      print("user is $user");
+      debugPrint("user is $user");
 
       Get.to(UserSignin(), arguments: user);
     } catch (e) {
@@ -162,42 +236,47 @@ class Usergetxcontroller extends GetxController {
         backgroundColor: Colors.red,
         colorText: Colors.white,
         snackPosition: SnackPosition.BOTTOM,
-        dismissDirection: DismissDirection.horizontal,
       );
     } finally {
       isLoading.value = false;
     }
   }
 
-  /// Dispose controllers to prevent memory leaks
-  @override
-  void onClose() {
-    userinfoController.dispose();
+  // ============================================================
+  // OTP
+  // ============================================================
 
-    for (var controller in otpControllers) {
-      controller.dispose();
+  final List<TextEditingController> otpControllers = List.generate(
+    6,
+    (_) => TextEditingController(),
+  );
+
+  final List<FocusNode> focusNodes = List.generate(6, (_) => FocusNode());
+
+  void onchangeOtp(String value, int index) {
+    if (value.isNotEmpty && index < 5) {
+      focusNodes[index + 1].requestFocus();
     }
 
-    for (var node in focusNodes) {
-      node.dispose();
+    if (value.isEmpty && index > 0) {
+      focusNodes[index - 1].requestFocus();
     }
-
-    super.onClose();
   }
 
-  // <---------------------------------------------------------------------------- user information section  -------------------------------------------------------------------------------------->
+  // ============================================================
+  // LOGIN
+  // ============================================================
 
-  // <---------------------------------------------------------------------------- user login sector  -------------------------------------------------------------------------------------->
+  final TextEditingController passwordController = TextEditingController();
 
-  //Login-user
-
-  final passwordController = TextEditingController();
   RxBool is_staff = false.obs;
   RxBool is_admin = false.obs;
+  RxBool is_driver = false.obs;
 
   Future<void> loginsubmit() async {
-    String email = userinfoController.text.trim();
-    String password = passwordController.text.trim();
+    final String email = userinfoController.text.trim();
+
+    final String password = passwordController.text.trim();
 
     try {
       if (password.isEmpty) {
@@ -208,57 +287,77 @@ class Usergetxcontroller extends GetxController {
       isLoading.value = true;
 
       final user = await Apihandlers.loginUserAPI(email, password);
-      String accessToken = user['access_token'] ?? "";
-      bool isStaff = user['is_staff'];
-      bool isAdmin = user["is_admin"];
+
+      final String accessToken = user['access_token'] ?? "";
+
+      final bool isStaff = user['is_staff'] ?? false;
+
+      final bool isAdmin = user['is_admin'] ?? false;
+
+      final bool isDriver = user['is_driver'] ?? false;
 
       is_staff.value = isStaff;
       is_admin.value = isAdmin;
-
-      box.write('is_staff', is_staff.value);
-      box.write('is_admin', is_admin.value);
-
-      print(is_staff.value);
-      print(is_admin.value);
+      is_driver.value = isDriver;
 
       if (accessToken.isEmpty) {
         throw Exception("Invalid token");
       }
 
-      // ✅ SINGLE SOURCE OF TRUTH
       token.value = accessToken;
-      box.write('access_token', accessToken);
+
+      await box.write('access_token', accessToken);
+
+      await box.write('is_staff', isStaff);
+
+      await box.write('is_admin', isAdmin);
+
+      await box.write('is_driver', isDriver);
+
       fetchUserProfile(accessToken);
 
       passwordController.clear();
 
-      print("Token after login: $accessToken");
+      debugPrint("Token after login: $accessToken");
 
       if (isAdmin || isStaff) {
-        Get.off(() => AdminDashboard());
+        Get.offAll(() => AdminDashboard());
+      } else if (isDriver) {
+        Get.offAll(() => DriverDashboard());
       } else {
-        Get.offAll(Userdashboard());
+        Get.offAll(() => Userdashboard());
       }
     } catch (e) {
       error.value = e.toString();
-      Get.snackbar("Failed", error.value, backgroundColor: Colors.red);
+
+      Get.snackbar(
+        "Failed",
+        error.value,
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
     } finally {
       isLoading.value = false;
     }
   }
 
-  // <---------------------------------------------------------------------------- loadtoken  -------------------------------------------------------------------------------------->
-  void loadtoken() async {
-    String? access_token = await storage.read(key: "access_token");
+  // ============================================================
+  // LOAD TOKEN
+  // ============================================================
 
-    if (token != null) {
-      token.value = access_token ?? "";
-      print('access toekn is  $token');
-      box.write("token", access_token);
-    }
+  Future<void> loadtoken() async {
+    final String? accessToken = await storage.read(key: "access_token");
+
+    token.value = accessToken ?? "";
+
+    await box.write("token", accessToken ?? "");
+
+    debugPrint('access token is ${token.value}');
   }
 
-  // <---------------------------------------------------------------------------- logout sector  -------------------------------------------------------------------------------------->
+  // ============================================================
+  // LOGOUT
+  // ============================================================
 
   Future<void> logout() async {
     Get.dialog(
@@ -268,26 +367,46 @@ class Usergetxcontroller extends GetxController {
 
     try {
       token.value = "";
+
       await box.remove("access_token");
-      IsDarkMode.value = false;
-      await box.write("isDarkMode", false);
 
-      await Future.delayed(const Duration(seconds: 1));
+      await box.remove("token");
 
-      Get.back(); // close loader
+      // IMPORTANT:
+      // DO NOT RESET DARK MODE HERE.
+      //
+      // The user's theme preference must survive logout.
+
+      await Future.delayed(const Duration(milliseconds: 500));
+
+      if (Get.isDialogOpen == true) {
+        Get.back();
+      }
+
       Get.offAllNamed('/loginUserinfo');
     } catch (e) {
-      Get.back();
+      if (Get.isDialogOpen == true) {
+        Get.back();
+      }
+
       Get.snackbar("Error", e.toString());
     }
   }
-  // <---------------------------------------------------------------------------- user Registration  -------------------------------------------------------------------------------------->
+
+  // ============================================================
+  // REGISTRATION
+  // ============================================================
 
   RxInt id = 0.obs;
+
   final TextEditingController fullnameController = TextEditingController();
+
   final TextEditingController emailController = TextEditingController();
+
   final TextEditingController phoneController = TextEditingController();
+
   final TextEditingController userpasswordController = TextEditingController();
+
   final TextEditingController confirmpasswordController =
       TextEditingController();
 
@@ -329,7 +448,7 @@ class Usergetxcontroller extends GetxController {
 
   void passwordValidation(String value) {
     if (value.isEmpty) {
-      passwordError.value = "Confirm password is required";
+      passwordError.value = "Password is required";
     } else if (value.length < 8) {
       passwordError.value = "Password is short";
     } else {
@@ -349,9 +468,13 @@ class Usergetxcontroller extends GetxController {
 
   bool isFormValid() {
     fullnameValidation(fullnameController.text);
+
     emailValidation(emailController.text);
+
     phoneValidation(phoneController.text);
+
     passwordValidation(userpasswordController.text);
+
     confirmPasswordValidation(confirmpasswordController.text);
 
     return fullnameError.value.isEmpty &&
@@ -362,102 +485,125 @@ class Usergetxcontroller extends GetxController {
   }
 
   void userRegistration() async {
-    String fullName = fullnameController.text.trim();
-    String email = emailController.text.trim();
-    String phone_number = phoneController.text.trim();
-    String password = userpasswordController.text.trim();
+    final String fullName = fullnameController.text.trim();
+
+    final String email = emailController.text.trim();
+
+    final String phoneNumber = phoneController.text.trim();
+
+    final String password = userpasswordController.text.trim();
 
     try {
-      if (isFormValid()) {
-        isLoading.value = true;
-        final user = await Apihandlers.userregistration(
-          fullName,
-          email,
-          phone_number,
-          password,
-        );
-        print(user);
-
-        useremail.value = email;
-
-        fullnameController.clear();
-        emailController.clear();
-        phoneController.clear();
-        userpasswordController.clear();
-        confirmpasswordController.clear();
-
-        Get.to(
-          Usermobileotpvarification(),
-          arguments: {'phone_no': phone_number, 'email': email},
-        );
-      } else {
+      if (!isFormValid()) {
         Get.snackbar(
-          "not ok ",
-          "login fields not fileed",
+          "Not OK",
+          "Please fill all fields correctly",
           backgroundColor: Colors.red,
+          colorText: Colors.white,
         );
+        return;
       }
+
+      isLoading.value = true;
+
+      final user = await Apihandlers.userregistration(
+        fullName,
+        email,
+        phoneNumber,
+        password,
+      );
+
+      debugPrint("$user");
+
+      useremail.value = email;
+
+      fullnameController.clear();
+      emailController.clear();
+      phoneController.clear();
+      userpasswordController.clear();
+      confirmpasswordController.clear();
+
+      Get.to(
+        Usermobileotpvarification(),
+        arguments: {'phone_no': phoneNumber, 'email': email},
+      );
     } catch (e) {
       error.value = e.toString();
-      Get.snackbar("failed", "user already exits", backgroundColor: Colors.red);
+
+      Get.snackbar(
+        "Failed",
+        "User already exists",
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
     } finally {
       isLoading.value = false;
     }
   }
 
-  // <---------------------------------------------------------------------------- user Mobile-Varification  -------------------------------------------------------------------------------------->
+  // ============================================================
+  // MOBILE OTP
+  // ============================================================
+
   void mobileVarification(String phone) async {
-    String otp = otpControllers.map((c) => c.text).join();
+    final String otp = otpControllers.map((c) => c.text).join();
 
     try {
       isLoading.value = true;
 
       await Apihandlers.MobileVarificationApi(phone, otp);
 
-      // navigate without arguments
       Get.to(() => Emailsendotp(), arguments: {'email': useremail.value});
 
-      // clear OTP fields
-      for (var controller in otpControllers) {
+      for (final controller in otpControllers) {
         controller.clear();
       }
 
       await Apihandlers.sendEmailOtp(useremail.value);
     } catch (e) {
-      Get.snackbar("Failed", e.toString(), backgroundColor: Colors.red);
+      Get.snackbar(
+        "Failed",
+        e.toString(),
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
     } finally {
       isLoading.value = false;
     }
   }
-  // <---------------------------------------------------------------------------- user Mobile-Varification -------------------------------------------------------------------------------------->
 
-  // <---------------------------------------------------------------------------- user Mobile-resend code  -------------------------------------------------------------------------------------->
   RxString mobile = ''.obs;
+
   RxBool isOtpLoading = false.obs;
 
   void resendmobileotp() async {
     try {
       isOtpLoading.value = true;
+
       await Apihandlers.resendMobileVarification(mobile.value);
     } catch (e) {
-      throw Exception("Failed to resend OTP");
+      Get.snackbar(
+        "Failed",
+        "Failed to resend OTP",
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
     } finally {
       isOtpLoading.value = false;
     }
   }
 
-  // <---------------------------------------------------------------------------- user Mobile-resend code  -------------------------------------------------------------------------------------->
+  // ============================================================
+  // EMAIL OTP
+  // ============================================================
 
-  /// Email OTP Controllers
   final List<TextEditingController> EmailotpControllers = List.generate(
     6,
     (_) => TextEditingController(),
   );
 
-  /// Email OTP Focus Nodes
   final List<FocusNode> EmailfocusNodes = List.generate(6, (_) => FocusNode());
 
-  /// Email Handle OTP typing
   void onEmailchangeOtp(String value, int index) {
     if (value.isNotEmpty && index < 5) {
       EmailfocusNodes[index + 1].requestFocus();
@@ -468,22 +614,31 @@ class Usergetxcontroller extends GetxController {
     }
   }
 
-  // <---------------------------------------------------------------------------- user User Email varification  -------------------------------------------------------------------------------------->
-
   void EmailVarification(String email) async {
-    String otp = EmailotpControllers.map((c) => c.text).join();
+    final String otp = EmailotpControllers.map((c) => c.text).join();
+
     try {
       isLoading.value = true;
+
       final result = await Apihandlers.emailVarification(email, otp);
+
       if (result['message'] == "Email verified successfully") {
-        String accessToken = result['access_token'] ?? "";
-        print('accessToken is $accessToken');
+        final String accessToken = result['access_token'] ?? "";
+
         token.value = accessToken;
-        box.write('access_token', accessToken);
+
+        await box.write('access_token', accessToken);
+
         fetchUserProfile(token.value);
+
         Get.off(Userdashboard());
       } else {
-        Get.snackbar("Failed", "Invalid OTP", backgroundColor: Colors.red);
+        Get.snackbar(
+          "Failed",
+          "Invalid OTP",
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+        );
       }
     } catch (e) {
       Get.snackbar("Error", "An error occurred");
@@ -492,77 +647,100 @@ class Usergetxcontroller extends GetxController {
     }
   }
 
-  // <---------------------------------------------------------------------------- user User Email varification  -------------------------------------------------------------------------------------->
-
-  // <---------------------------------------------------------------------------- Fecth user profile  -------------------------------------------------------------------------------------->
+  // ============================================================
+  // USER PROFILE
+  // ============================================================
 
   RxString profilePicture = ''.obs;
   RxString fullName = ''.obs;
   RxString email = ''.obs;
   RxString phoneNumber = ''.obs;
   RxString bio = ''.obs;
+
   RxInt userid = 0.obs;
   RxInt profileId = 0.obs;
 
-void fetchUserProfile(String token) async {
-  const String mediaURL = 'https://nonideologically-minuscular-hoyt.ngrok-free.dev';
+  void fetchUserProfile(String token) async {
+    const String mediaURL =
+        'https://nonideologically-minuscular-hoyt.ngrok-free.dev';
 
-  try {
-    isLoading.value = true;
-    if (token.isEmpty) return;
+    try {
+      isLoading.value = true;
 
-    final profile = await Apihandlers.fetchuserporfile(token);
-    print('Fetched profile: $profile');
+      if (token.isEmpty) {
+        return;
+      }
 
-    if (profile.isEmpty) {
-      profilePicture.value = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
-      return;
+      final profile = await Apihandlers.fetchuserporfile(token);
+
+      debugPrint('Fetched profile: $profile');
+
+      if (profile.isEmpty) {
+        profilePicture.value =
+            "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+
+        return;
+      }
+
+      final rawId = profile['profile_id'];
+
+      if (rawId is int) {
+        profileId.value = rawId;
+      } else {
+        profileId.value = int.tryParse(rawId.toString()) ?? 0;
+      }
+
+      userid.value = profile['userid'] ?? 0;
+
+      fullName.value = profile['fullName'] ?? '';
+
+      email.value = profile['email'] ?? '';
+
+      phoneNumber.value = profile['phone'] ?? '';
+
+      bio.value = profile['bio'] ?? '';
+
+      final String image = profile['profilePicture'] ?? '';
+
+      if (image.isNotEmpty) {
+        profilePicture.value = image.startsWith('http')
+            ? image
+            : mediaURL + image;
+      } else {
+        profilePicture.value =
+            "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+      }
+
+      await box.write('profile_id', profileId.value);
+
+      await box.write('id', userid.value);
+
+      await box.write('fullName', fullName.value);
+
+      await box.write('email', email.value);
+
+      await box.write('phone', phoneNumber.value);
+
+      await box.write('bio', bio.value);
+
+      await box.write('profilePicture', profilePicture.value);
+
+      debugPrint('User: ${fullName.value} loaded successfully.');
+    } catch (e) {
+      debugPrint("Controller Error: $e");
+
+      Get.snackbar(
+        "Error",
+        "An unexpected error occurred while loading profile",
+      );
+    } finally {
+      isLoading.value = false;
     }
-
-   
-    var rawId = profile['profile_id'];
-    if (rawId is int) {
-      profileId.value = rawId;
-    } else {
-      profileId.value = int.tryParse(rawId.toString()) ?? 0;
-    }
-
-    userid.value = profile['userid'] ?? 0;
-    fullName.value = profile['fullName'] ?? '';
-    email.value = profile['email'] ?? '';
-    phoneNumber.value = profile['phone'] ?? '';
-    bio.value = profile['bio'] ?? '';
-
-   
-    String image = profile['profilePicture'] ?? '';
-    if (image.isNotEmpty) {
-      profilePicture.value = image.startsWith('http') ? image : mediaURL + image;
-    } else {
-      profilePicture.value = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
-    }
-
-    // ✅ LOCAL STORAGE SAVING
-    box.write('profile_id', profileId.value);
-    box.write('id', userid.value);
-    box.write('fullName', fullName.value);
-    box.write('email', email.value);
-    box.write('phone', phoneNumber.value);
-    box.write('bio', bio.value);
-    box.write('profilePicture', profilePicture.value);
-
-    print('User: ${fullName.value} loaded successfully.');
-
-  } catch (e) {
-    print("Controller Error: $e");
-    Get.snackbar("Error", "An unexpected error occurred while loading profile");
-  } finally {
-    isLoading.value = false;
   }
-}
 
-  // <---------------------------------------------------------------------------- Fecth user profile  -------------------------------------------------------------------------------------->
-
-  // <---------------------------------------------------------------------------- Fecth user orders  -------------------------------------------------------------------------------------->
+  // ============================================================
+  // USER ORDERS
+  // ============================================================
 
   RxString location = ''.obs;
   RxString salary = ''.obs;
@@ -570,34 +748,40 @@ void fetchUserProfile(String token) async {
   RxString working_hours = ''.obs;
   RxString contact_number = ''.obs;
   RxString created_at = ''.obs;
+
   RxInt orderrid = 0.obs;
 
   void fetchUserOrder(String token) async {
     try {
       isLoading.value = true;
+
       final user = await Apihandlers.userApplication(token);
 
       orderrid.value = user['id'] ?? 0;
+
       location.value = user['location'] ?? '';
-      salary.value = user['salary'];
+
+      salary.value = user['salary']?.toString() ?? '';
+
       experience.value = user['experience'] ?? '';
+
       working_hours.value = user['working_hours'] ?? '';
+
       contact_number.value = user['contact_number'] ?? '';
+
       created_at.value = user['created_at'] ?? '';
 
-      print('location: ${location.value}');
-      print('salary: ${salary.value}');
-      print('experience: ${experience.value}');
-      print('working_hours: ${working_hours.value}');
-      print('contact_number: ${contact_number.value}');
-      print('created_at: ${created_at.value}');
+      await box.write('location', location.value);
 
-      box.write('location', location.value);
-      box.write('salary', salary.value);
-      box.write('experience', experience.value);
-      box.write('working_hours', working_hours.value);
-      box.write('contact_number', contact_number.value);
-      box.write('created_at', created_at.value);
+      await box.write('salary', salary.value);
+
+      await box.write('experience', experience.value);
+
+      await box.write('working_hours', working_hours.value);
+
+      await box.write('contact_number', contact_number.value);
+
+      await box.write('created_at', created_at.value);
     } catch (e) {
       Get.snackbar("Error", "Failed to fetch user orders");
     } finally {
@@ -605,20 +789,19 @@ void fetchUserProfile(String token) async {
     }
   }
 
-  // <---------------------------------------------------------------------------- Fecth user orders  -------------------------------------------------------------------------------------->
-
-  // <---------------------------------------------------------------------------- upload User Profile  -------------------------------------------------------------------------------------->
+  // ============================================================
+  // PROFILE UPLOAD
+  // ============================================================
 
   RxBool profileloading = false.obs;
 
   TextEditingController bioController = TextEditingController();
 
-  var profileImage = Rx<File?>(null);
+  Rx<File?> profileImage = Rx<File?>(null);
 
-  // sub function of uploadUserProfile
-
-  void subfunction(String text) async {
+  Future<void> subfunction(String text) async {
     final picker = ImagePicker();
+
     XFile? pickedFile;
 
     if (text == 'chose from gallery') {
@@ -633,17 +816,16 @@ void fetchUserProfile(String token) async {
       );
     }
 
-    if (pickedFile == null) return;
+    if (pickedFile == null) {
+      return;
+    }
 
     final file = File(pickedFile.path);
 
-    // optional check (not blocking upload)
     final length = await file.length();
+
     if (length > 2000000) {
-      Get.snackbar(
-        "Error",
-        "File too large (still will upload after compression)",
-      );
+      Get.snackbar("Error", "File too large");
     }
 
     profileImage.value = file;
@@ -653,10 +835,8 @@ void fetchUserProfile(String token) async {
     try {
       profileloading.value = true;
 
-      String accessToken = box.read('access_token');
-      print('token is $accessToken');
+      final String accessToken = box.read('access_token') ?? '';
 
-      // ❌ SAFETY CHECK (VERY IMPORTANT)
       if (profileImage.value == null) {
         Get.snackbar(
           'Error',
@@ -665,16 +845,21 @@ void fetchUserProfile(String token) async {
           backgroundColor: Colors.red,
           colorText: Colors.white,
         );
+
         return;
       }
 
-      bool success = await Apihandlers().uploadProfile(
+      final bool success = await Apihandlers().uploadProfile(
         accessToken,
         bio,
-        profileImage.value!, // now safe
+        profileImage.value!,
       );
 
       if (success) {
+        final bool isAdmin = box.read('is_admin') ?? false;
+
+        final bool isStaff = box.read('is_staff') ?? false;
+
         fetchUserProfile(accessToken);
 
         Get.snackbar(
@@ -685,8 +870,13 @@ void fetchUserProfile(String token) async {
           colorText: Colors.white,
           snackPosition: SnackPosition.BOTTOM,
         );
-        Get.off(() => Userdashboard());
+
+        Get.off(
+          () => (isStaff || isAdmin) ? AdminDashboard() : Userdashboard(),
+        );
+
         profileImage.value = null;
+
         bioController.clear();
       }
     } catch (e) {
@@ -703,46 +893,24 @@ void fetchUserProfile(String token) async {
     }
   }
 
-  // <---------------------------------------------------------------------------- upload User Profile  -------------------------------------------------------------------------------------->
-
-  // <---------------------------------------------------------------------------- darkmode system  -------------------------------------------------------------------------------------->
-  RxBool IsDarkMode = false.obs;
-
-  void changeState() {
-    IsDarkMode.value = true;
-    print('done');
-    print(IsDarkMode.value);
-
-    box.write('isDarkMode', IsDarkMode.value);
-  }
-
-  void Isnot_darkMode() {
-    IsDarkMode.value = false;
-    print('done');
-    print(IsDarkMode.value);
-    box.write('isDarkMode', IsDarkMode.value);
-  }
-
-  // <---------------------------------------------------------------------------- darkmode system  -------------------------------------------------------------------------------------->
-
-  // <---------------------------------------------------------------------------- current index system  -------------------------------------------------------------------------------------->
-
-  RxInt currentIndex = 0.obs;
-
-  // <---------------------------------------------------------------------------- current index system  -------------------------------------------------------------------------------------->
-
-  // <---------------------------------------------------------------------------- user upload application  -------------------------------------------------------------------------------------->
+  // ============================================================
+  // USER APPLICATION
+  // ============================================================
 
   TextEditingController locationcontroller = TextEditingController();
+
   TextEditingController salarycontroller = TextEditingController();
+
   TextEditingController experiencecontroller = TextEditingController();
+
   TextEditingController workingcontroller = TextEditingController();
 
   void UploadUserApplication() async {
-    String accessToken = box.read('access_token');
+    final String accessToken = box.read('access_token') ?? '';
 
     try {
       isLoading.value = true;
+
       final result = await Apihandlers().uploadUserApplication(
         location: locationcontroller.text.trim(),
         salary: salarycontroller.text.trim(),
@@ -750,12 +918,16 @@ void fetchUserProfile(String token) async {
         workingHour: workingcontroller.text.trim(),
         token: accessToken,
       );
-      print(result);
+
+      debugPrint("$result");
+
       Get.snackbar(
-        "success",
-        "uploaded successfully",
+        "Success",
+        "Uploaded successfully",
         backgroundColor: Colors.green,
+        colorText: Colors.white,
       );
+
       Get.to(() => Userdashboard());
     } catch (e) {
       Get.snackbar(
@@ -771,18 +943,28 @@ void fetchUserProfile(String token) async {
     }
   }
 
+  // ============================================================
+  // UPDATE USER PROFILE
+  // ============================================================
+
   TextEditingController user_bio = TextEditingController();
 
-  void UpdateUserProfile() async {
-    String accessToken = box.read('access_token');
-
-    print('profile is ${profileImage.value!}');
-    print('bio is $bio');
+  void updateUserProfile() async {
+    final String accessToken = box.read('access_token') ?? '';
 
     try {
       profileloading.value = true;
 
-      if (profileImage.value == null) return;
+      if (profileImage.value == null) {
+        Get.snackbar(
+          "Error",
+          "Please select a profile image",
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+        );
+
+        return;
+      }
 
       final result = await Apihandlers().updateuserProfile(
         profileImage.value!,
@@ -790,15 +972,25 @@ void fetchUserProfile(String token) async {
         accessToken,
       );
 
-      print(result);
+      debugPrint("$result");
 
       Get.snackbar(
-        "success",
-        "uploaded successfully",
+        "Success",
+        "Profile updated successfully",
         backgroundColor: Colors.green,
+        colorText: Colors.white,
       );
-      Get.to(() => Userdashboard());
+
+      final bool isAdmin = box.read('is_admin') ?? false;
+
+      final bool isStaff = box.read('is_staff') ?? false;
+
+      Get.offAll(
+        () => (isStaff || isAdmin) ? AdminDashboard() : Userdashboard(),
+      );
     } catch (e) {
+      debugPrint("$e");
+
       Get.snackbar(
         'Error',
         'Failed to update profile',
@@ -812,29 +1004,86 @@ void fetchUserProfile(String token) async {
     }
   }
 
-  // <---------------------------------------------------------------------------- user upload application  -------------------------------------------------------------------------------------->
+  // ============================================================
+  // FORGET PASSWORD
+  // ============================================================
 
-  // <---------------------------------------------------------------------------- user upload application  -------------------------------------------------------------------------------------->
   TextEditingController valuecontroller = TextEditingController();
+
   RxString errorvalue = ''.obs;
 
   void UserForgetPassword(String value) async {
     try {
       isLoading.value = true;
+
       final data = await Apihandlers().userForgetpassword(value);
+
       if (data['message'] == "otp send to email successfully") {
         Get.snackbar(
-          "success",
-          "otp send to email successfully",
+          "Success",
+          "OTP sent to email successfully",
           backgroundColor: Colors.green,
+          colorText: Colors.white,
         );
+
         errorvalue.value = '';
       } else {
         errorvalue.value = data['message'];
       }
     } catch (e) {
+      debugPrint("$e");
     } finally {
       isLoading.value = false;
     }
+  }
+
+  // ============================================================
+  // CURRENT INDEX
+  // ============================================================
+
+  RxInt currentIndex = 0.obs;
+
+  // ============================================================
+  // DISPOSE
+  // ============================================================
+
+  @override
+  void onClose() {
+    userinfoController.dispose();
+    passwordController.dispose();
+
+    fullnameController.dispose();
+    emailController.dispose();
+    phoneController.dispose();
+    userpasswordController.dispose();
+    confirmpasswordController.dispose();
+
+    bioController.dispose();
+
+    locationcontroller.dispose();
+    salarycontroller.dispose();
+    experiencecontroller.dispose();
+    workingcontroller.dispose();
+
+    user_bio.dispose();
+    valuecontroller.dispose();
+
+    for (final controller in otpControllers) {
+      controller.dispose();
+    }
+
+    for (final node in focusNodes) {
+      node.dispose();
+    }
+
+    for (final controller in EmailotpControllers) {
+      controller.dispose();
+    }
+
+    for (final node in EmailfocusNodes) {
+      node.dispose();
+    }
+
+    super.onClose();
   }
 }
